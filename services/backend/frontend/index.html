@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="manifest" href="/static/manifest.json" />
+    <title>Aegis-Reach — Community Report</title>
+    <style>
+      *{box-sizing:border-box}
+      body{font-family:Arial,Helvetica,sans-serif;margin:0;background:#f4f6f9;color:#222}
+      header{background:#0078d4;color:#fff;padding:16px 24px}
+      header h1{margin:0;font-size:1.4rem}
+      main{max-width:640px;margin:32px auto;padding:0 16px}
+      label{display:block;margin-top:14px;font-weight:600;font-size:.9rem}
+      select,input,textarea{width:100%;padding:8px;margin-top:4px;border:1px solid #ccc;border-radius:4px;font-size:1rem}
+      textarea{resize:vertical}
+      button{margin-top:18px;padding:10px 28px;background:#0078d4;color:#fff;border:none;border-radius:4px;font-size:1rem;cursor:pointer}
+      button:disabled{opacity:.5;cursor:not-allowed}
+      #card{margin-top:24px;background:#fff;border-radius:6px;padding:20px;box-shadow:0 1px 4px rgba(0,0,0,.12);display:none}
+      #card h2{margin-top:0;font-size:1.1rem}
+      .badge{display:inline-block;padding:3px 10px;border-radius:12px;font-size:.82rem;font-weight:700;margin-left:8px}
+      .verified_false{background:#fde7e9;color:#a80000}
+      .verified_true{background:#dff6dd;color:#107c10}
+      .unverified{background:#fff4ce;color:#7a4f00}
+      .score-bar{height:10px;background:#e0e0e0;border-radius:5px;margin-top:6px}
+      .score-fill{height:10px;border-radius:5px;background:#0078d4;transition:width .4s}
+      pre{background:#f0f0f0;padding:10px;border-radius:4px;font-size:.8rem;overflow:auto;max-height:200px}
+      #approveBtn{background:#107c10}
+      #rejectBtn{background:#a80000;margin-left:8px}
+    </style>
+  </head>
+  <body>
+    <header><h1>🛡 Aegis-Reach — Community Report Submission</h1></header>
+    <main>
+      <form id="reportForm">
+        <label>Source
+          <select id="source">
+            <option>PWA</option><option>SMS</option><option>WhatsApp</option>
+          </select>
+        </label>
+        <label>Location / Place <input id="place" placeholder="e.g. Flevoland" /></label>
+        <label>Report Content
+          <textarea id="content" rows="5" placeholder="Describe the situation…"></textarea>
+        </label>
+        <button type="submit" id="submitBtn">Submit Report</button>
+      </form>
+
+      <div id="card">
+        <h2>Report <span id="reportId"></span>
+          <span class="badge" id="statusBadge">…</span>
+        </h2>
+        <p><strong>Triage Score:</strong> <span id="scoreVal">—</span> / 100</p>
+        <div class="score-bar"><div class="score-fill" id="scoreFill" style="width:0%"></div></div>
+        <p id="citationsBlock" style="display:none"><strong>Source:</strong> <span id="citationsText"></span></p>
+        <p id="piiNote" style="display:none;color:#777;font-size:.85rem">⚠ PII was redacted from this report.</p>
+        <p id="processingNote" style="color:#777;font-size:.85rem">⏳ Processing…</p>
+
+        <div id="approvalSection" style="display:none">
+          <hr/>
+          <p><strong>High-priority:</strong> commander approval required.</p>
+          <button id="approveBtn">✅ Approve</button>
+          <button id="rejectBtn">❌ Reject</button>
+          <input id="approvalNote" placeholder="Optional note" style="margin-top:8px"/>
+        </div>
+
+        <details style="margin-top:16px"><summary>Raw JSON</summary>
+          <pre id="rawJson"></pre>
+        </details>
+      </div>
+    </main>
+
+    <script>
+      const form = document.getElementById('reportForm');
+      let currentId = null;
+
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const btn = document.getElementById('submitBtn');
+        btn.disabled = true;
+        btn.textContent = 'Submitting…';
+
+        const payload = {
+          source: document.getElementById('source').value,
+          place: document.getElementById('place').value,
+          content: document.getElementById('content').value,
+        };
+
+        try {
+          const res = await fetch('/api/reports', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(payload),
+          });
+          const data = await res.json();
+          currentId = data.id;
+          showCard(data);
+          pollStatus(data.id);
+        } catch (err) {
+          alert('Submission failed: ' + err);
+        } finally {
+          btn.disabled = false;
+          btn.textContent = 'Submit Report';
+        }
+      });
+
+      function showCard(data) {
+        document.getElementById('card').style.display = 'block';
+        document.getElementById('reportId').textContent = '#' + data.id;
+        updateCard(data);
+      }
+
+      function updateCard(data) {
+        const badge = document.getElementById('statusBadge');
+        badge.textContent = data.verification_status;
+        badge.className = 'badge ' + data.verification_status;
+
+        const score = data.triage_score || 0;
+        document.getElementById('scoreVal').textContent = score.toFixed(1);
+        document.getElementById('scoreFill').style.width = Math.min(score, 100) + '%';
+
+        if (data.pii_redacted) document.getElementById('piiNote').style.display = 'block';
+
+        if (data.citations) {
+          try {
+            const cits = JSON.parse(data.citations);
+            if (cits.length > 0) {
+              const c = cits[0];
+              document.getElementById('citationsText').innerHTML =
+                `<a href="${c.url}" target="_blank">${c.source}</a> (confidence: ${(c.confidence * 100).toFixed(0)}%)`;
+              document.getElementById('citationsBlock').style.display = 'block';
+            }
+          } catch (_) {}
+        }
+
+        document.getElementById('rawJson').textContent = JSON.stringify(data, null, 2);
+
+        const done = data.verification_status !== 'unverified';
+        document.getElementById('processingNote').style.display = done ? 'none' : 'block';
+
+        // Show approval section for high-priority unresolved reports
+        if (score >= 50 && data.approved === null) {
+          document.getElementById('approvalSection').style.display = 'block';
+        } else {
+          document.getElementById('approvalSection').style.display = 'none';
+        }
+      }
+
+      async function pollStatus(id) {
+        for (let i = 0; i < 60; i++) {
+          await new Promise(r => setTimeout(r, 500));
+          try {
+            const res = await fetch(`/api/reports/${id}`);
+            const data = await res.json();
+            updateCard(data);
+            if (data.verification_status !== 'unverified') break;
+          } catch (_) {}
+        }
+      }
+
+      async function sendApproval(approved) {
+        const note = document.getElementById('approvalNote').value;
+        const res = await fetch(`/api/reports/${currentId}/approve`, {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({approved, note, actor: 'commander'}),
+        });
+        const data = await res.json();
+        updateCard(data);
+      }
+
+      document.getElementById('approveBtn').addEventListener('click', () => sendApproval(true));
+      document.getElementById('rejectBtn').addEventListener('click', () => sendApproval(false));
+    </script>
+  </body>
+</html>

@@ -1,0 +1,7 @@
+aegis_reach.db
+__pycache__/
+.venv/
+*.pyc
+workiq_out/
+.pytest_cache/
+data/

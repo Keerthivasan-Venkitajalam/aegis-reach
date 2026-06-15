@@ -1,0 +1,6 @@
+{
+  "name": "Aegis-Reach PWA Stub",
+  "short_name": "Aegis",
+  "start_url": "/static/index.html",
+  "display": "standalone"
+}

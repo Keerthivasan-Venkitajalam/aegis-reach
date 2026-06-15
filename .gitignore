@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+*.egg-info/
+
+# Project runtime artifacts
+services/backend/aegis_reach.db
+services/backend/workiq_out/
+services/backend/data/
+.pytest_cache/
+
+# Video build artifacts (keep the final mp4, drop intermediate frames)
+media/frames/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Tooling
+.qodo/

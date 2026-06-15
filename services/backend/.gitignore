@@ -4,4 +4,5 @@ __pycache__/
 *.pyc
 workiq_out/
 .pytest_cache/
-data/
+# stray top-level data dir created by older runtime path (NOT app/data, which is source-tracked)
+/data/

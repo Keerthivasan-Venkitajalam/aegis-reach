@@ -1,0 +1,30 @@
+[
+  {
+    "claim_keyword": "water board flooding farmland",
+    "truth": false,
+    "source": "Waterschap Zuiderzeeland - Crisisplan",
+    "url": "https://zuiderzeeland.example/crisisplan",
+    "confidence": 0.95
+  },
+  {
+    "claim_keyword": "unsafe cholera vaccine",
+    "truth": false,
+    "source": "IFRC Report",
+    "url": "https://ifrc.example/report",
+    "confidence": 0.95
+  },
+  {
+    "claim_keyword": "government poisoning water",
+    "truth": false,
+    "source": "WHO Situation Report",
+    "url": "https://who.example/situation",
+    "confidence": 0.9
+  },
+  {
+    "claim_keyword": "official evacuation route",
+    "truth": true,
+    "source": "Veiligheidsregio Flevoland",
+    "url": "https://veiligheidsregioflevoland.example/evacuation",
+    "confidence": 0.98
+  }
+]
